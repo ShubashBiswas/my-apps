@@ -1,11 +1,9 @@
-# Vendure Installation Guide (Ubuntu 24.04 / 22.04)
-
-> Note: Vendure does **not require Yarn**. The official scaffolding tool uses npm by default, and npm is the simplest option. You can still use Yarn if you prefer, but this guide uses npm throughout.
+# Vendure Installation Guide (Ubuntu 24.04)
 
 This guide installs:
 
-* Node.js 20
-* npm (recommended; Yarn optional)
+* Node.js 22
+* npm
 * PostgreSQL
 * Vendure
 
@@ -24,14 +22,14 @@ sudo apt update && sudo apt upgrade -y
 
 ---
 
-## 2. Install Node.js 20
+## 2. Install Node.js 22
 
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt install -y nodejs
 ```
 
-Verify:
+## 3. Verify node & npm
 
 ```bash
 node -v
@@ -40,13 +38,6 @@ npm -v
 
 ---
 
-## 3. Verify npm
-
-npm is installed automatically with Node.js.
-
-```bash
-npm -v
-```
 
 > Vendure works with npm, Yarn, or pnpm. npm is the official default and requires no extra setup.
 
@@ -130,11 +121,22 @@ During setup, choose:
 
 ---
 
-## 8. Install Dependencies (if needed)
+## 8. Start Development Server
 
 ```bash
-npm install
+npm run dev
 ```
+
+By default:
+
+* Shop API: `http://localhost:3000/shop-api`
+* Admin API: `http://localhost:3000/admin-api`
+* Admin UI: `http://localhost:3000/admin`
+
+Default login:
+
+* Username: `superadmin`
+* Password: `superadmin`
 
 ---
 
@@ -173,40 +175,67 @@ This creates:
 
 ---
 
-## 11. Start Development Server
-
-```bash
-npm run dev
-```
-
-By default:
-
-* Shop API: `http://localhost:3000/shop-api`
-* Admin API: `http://localhost:3000/admin-api`
-* Admin UI: `http://localhost:3000/admin`
-
-Default login:
-
-* Username: `superadmin`
-* Password: `superadmin`
-
----
-
 ## 12. Build for Production
 
+Option 1 — Start Vendure server first (recommended)
+Open terminal 1:
 ```bash
+cd ~/vendure
+npm run dev -w server
+```
+Then open terminal 2:
+```bash
+cd ~/vendure
 npm run build
+npm run build -w server
+npm run build -w storefront
+```
+Also check your storefront env
+Inside:
+`apps/storefront/.env.local
+`Verify something like:
+`NEXT_PUBLIC_VENDURE_API_URL=http://localhost:3000/shop-api
+`or
+`VENDURE_API_URL=http://localhost:3000/shop-api`
+depending on your setup.
+
+Build Vendure Dashboard (IMPORTANT)
+```bash
+cd ~/vendure
+npx vite build
+This generates:
+dist/dashboard
+npm run build -w server
 ```
 
 Start production server:
 
 ```bash
-npm run start
+npm run start -w server
+npm run start -w storefront
+NODE_ENV=production npm run start -w server
+```
+
+Install PM2:
+```bash
+cd ~/vendure
+npm install -g pm2
+pm2 start npm --name vendure -- run start -w server
+pm2 save
+pm2 startup
 ```
 
 ---
 
-# Useful Commands
+# Useful Commands and workflow
+Recommended workflow for Vendure monorepo
+Development:
+npm run dev -w server
+npm run dev -w storefront
+Production build:
+npm run build -w server
+npm run build -w storefront
+But ensure the API server is reachable before storefront build.
 
 ```bash
 npm run dev
@@ -300,71 +329,3 @@ npm run vendure populate
 ```
 
 ---
-
-# Recommended Folder Structure
-
-```text
-~/my-vendure-store
-├── src/
-├── static/
-├── .env
-├── package.json
-└── tsconfig.json
-```
-
----
-
-# Comparison: Medusa vs Vendure
-
-| Feature        | Medusa             | Vendure             |
-| -------------- | ------------------ | ------------------- |
-| Language       | TypeScript         | TypeScript          |
-| API            | REST + Modules     | GraphQL-first       |
-| Admin UI       | Included           | Included            |
-| Plugin System  | Excellent          | Excellent           |
-| Multi-channel  | Good               | Excellent           |
-| Learning Curve | Easier             | More advanced       |
-| Best For       | Custom storefronts | Enterprise commerce |
-
----
-
-# Official Resources
-
-* [https://vendure.io/docs](https://vendure.io/docs)
-* [https://github.com/vendure-ecommerce/vendure](https://github.com/vendure-ecommerce/vendure)
-* [https://www.postgresql.org/docs/](https://www.postgresql.org/docs/)
-* [https://nodejs.org/](https://nodejs.org/)
-
----
-
-# Quick Install Summary
-
-```bash
-sudo apt update && sudo apt upgrade -y
-sudo apt install postgresql postgresql-contrib -y
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs
-corepack enable
-corepack prepare yarn@stable --activate
-
-sudo -u postgres psql
-CREATE DATABASE vendure;
-CREATE USER vendure_user WITH PASSWORD 'Vendure@2026';
-GRANT ALL PRIVILEGES ON DATABASE vendure TO vendure_user;
-\c vendure
-GRANT ALL ON SCHEMA public TO vendure_user;
-\q
-
-npx @vendure/create my-vendure-store
-cd my-vendure-store
-npm run vendure populate
-npm run dev
-```
-
----
-
-After installation, open:
-
-* [http://localhost:3000/admin](http://localhost:3000/admin)
-
-and log in with your superadmin credentials.
